@@ -8,7 +8,12 @@ let globalResult
 let theme, blur_data, rounded, scheduleWidget, DEBUG // Global Variables
 chrome.storage.sync.get(null, (result) => {
     globalResult = result
-    
+
+    if (result.disable_functionality_for_mon) {
+        if (DEBUG) console.log("Functionality for Mon is disabled, skipping initialization.")
+        return
+    }
+
     theme = result.theme
     blur_data = result.blur_data
     rounded = result.rounded

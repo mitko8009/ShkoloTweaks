@@ -496,5 +496,11 @@
   },
   "absenceCalculatorRemainingSuffix": {
     "message": "left"
+  },
+  "disableFunctionalityForMon": {
+    "message": "Disable functionality for MON"
+  },
+  "disableFunctionalityForMon_description": {
+    "message": "Disable all ShkoloTweaks functionality for MON."
   }
 }

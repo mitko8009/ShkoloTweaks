@@ -493,6 +493,13 @@
                     "i18n_description": "disableShkoloCoreScript_description"
                 }
             ]
+        },
+        {
+            "type": "boolean",
+            "id": "disable_functionality_for_mon",
+            "i18n_title": "disableFunctionalityForMon",
+            "i18n_description": "disableFunctionalityForMon_description",
+            "section": "dev_settings_options"
         }
     ]
 }

@@ -496,5 +496,11 @@
   },
   "absenceCalculatorRemainingSuffix": {
     "message": "остават"
+  },
+  "disableFunctionalityForMon": {
+    "message": "Деактивиране на функционалността за MON"
+  },
+  "disableFunctionalityForMon_description": {
+    "message": "Деактивиране на всички функции, свързани с MON."
   }
 }

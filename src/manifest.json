@@ -70,7 +70,7 @@
 		},
 		{
 			"matches": [
-				"*://*.mon.bg/*"
+				"*://dnevnik.mon.bg/*"
 			],
 			"js": [
 				"lib/jquery.min.js",
@@ -81,7 +81,7 @@
 		},
 		{
 			"matches": [
-				"*://*.mon.bg/*"
+				"*://dnevnik.mon.bg/*"
 			],
 			"js": [
 				"mon.js",
