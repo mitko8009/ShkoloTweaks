@@ -478,5 +478,23 @@
   },
   "noPinnedSettings": {
     "message": "No pinned settings yet"
+  },
+  "calculatorForAbsences": {
+    "message": "Absence Calculator"
+  },
+  "calculatorForAbsences_description": {
+    "message": "Track your absences to be sure you don't exceed the 25% maximum."
+  },
+  "absenceCalculatorTotalAbsences": {
+    "message": "Total absences"
+  },
+  "absenceCalculatorTotalClasses": {
+    "message": "Total classes"
+  },
+  "absenceCalculatorStatus": {
+    "message": "25% limit"
+  },
+  "absenceCalculatorRemainingSuffix": {
+    "message": "left"
   }
 }

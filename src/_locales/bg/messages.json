@@ -478,5 +478,23 @@
   },
   "noPinnedSettings": {
     "message": "Няма закачени настройки"
+  },
+  "calculatorForAbsences": {
+    "message": "Калкулатор за отсъствия"
+  },
+  "calculatorForAbsences_description": {
+    "message": "Следете вашите отсъствия, за да сте сигурни, че няма да надвишите максимума от 25%."
+  },
+  "absenceCalculatorTotalAbsences": {
+    "message": "Общо отсъствия"
+  },
+  "absenceCalculatorTotalClasses": {
+    "message": "Общо часове"
+  },
+  "absenceCalculatorStatus": {
+    "message": "Лимит 25%"
+  },
+  "absenceCalculatorRemainingSuffix": {
+    "message": "остават"
   }
 }

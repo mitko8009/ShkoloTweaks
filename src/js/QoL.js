@@ -12,6 +12,7 @@ function QoL() {
             if (result.inapp_ext_settings) this.InAppExtSettings();
             if (result.move_logout_button) this.moveLogOutButton();
             if (result.trusted_devices_logins) this.trustedDevicesLogins();
+            if (result.calculator_for_absences) this.calculatorForAbsences();
 
             // Extras
             if (typeof compatibility_mode !== 'undefined' && compatibility_mode) {
@@ -789,5 +790,193 @@ function QoL() {
 
             container.insertBefore(modal, container.firstChild.nextSibling);
         });
+    }
+
+    this.calculatorForAbsences = function () {
+        try {
+            const table = document.querySelector("#tableAbsences");
+            const headerRow = table && table.querySelector("thead tr");
+            const tbody = table && table.tBodies[0];
+            if (table && table.dataset.absenceCalculatorInitialized) return;
+
+            if (!table || !headerRow || !tbody || !tbody.rows.length) {
+                if (!this.absenceCalculatorObserver && document.documentElement) {
+                    this.absenceCalculatorObserver = new MutationObserver(() => this.calculatorForAbsences());
+                    this.absenceCalculatorObserver.observe(document.documentElement, { childList: true, subtree: true });
+                }
+                return;
+            }
+
+            const getMessage = (key, fallback) =>
+                (chrome && chrome.i18n && chrome.i18n.getMessage && chrome.i18n.getMessage(key)) || fallback;
+            const totalAbsencesLabel = getMessage("absenceCalculatorTotalAbsences", "Total absences");
+            const totalClassesLabel = getMessage("absenceCalculatorTotalClasses", "Total classes");
+            const remainingLabel = getMessage("absenceCalculatorRemainingSuffix", "left");
+            const getValidClassCount = (value) => {
+                const trimmedValue = String(value).trim();
+                const count = Number(trimmedValue);
+                return trimmedValue && Number.isInteger(count) && count > 0 ? count : null;
+            };
+            const rowData = [];
+            let storageKey = null;
+            let storedClassCounts = {};
+            let pendingClassCounts = {};
+            let storageReady = false;
+            let saveTimeout = null;
+
+            const scheduleStorageSave = () => {
+                if (!storageReady || !storageKey) return;
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    chrome.storage.sync.set({ [storageKey]: storedClassCounts }, () => {
+                        const error = chrome.runtime.lastError;
+                        if (error) {
+                            console.error(`[${manifest.name} v${version}][QoL]: Failed to save absence calculator values. ERROR: ${error.message || error}`);
+                        }
+                    });
+                }, 300);
+            };
+
+            const updatePercentage = (data) => {
+                const totalClasses = getValidClassCount(data.classesInput.value);
+                data.percentageBox.className = "btn btn-mobile small bold";
+                if (totalClasses === null) {
+                    data.percentageBox.textContent = "";
+                    return;
+                }
+
+                const percentage = data.totalAbsences / totalClasses * 100;
+                const remainingAbsences = Math.max(0, Math.floor(totalClasses * 0.25) - data.totalAbsences);
+                const statusClass = percentage > 25 ? "red" : percentage > 20 ? "yellow-casablanca" : "green-jungle";
+                data.percentageBox.textContent = `${percentage.toFixed(1)}% | ${remainingAbsences} ${remainingLabel}`;
+                data.percentageBox.classList.add(statusClass);
+            };
+
+            const startStorageForPupil = (pupilId) => {
+                if (!pupilId) {
+                    console.error(`[${manifest.name} v${version}][QoL]: Cannot save absence calculator values because the pupil ID is unavailable.`);
+                    storageReady = true;
+                    return;
+                }
+
+                storageKey = `absence_calculator_classes_${pupilId}`;
+                chrome.storage.sync.get(storageKey, (result) => {
+                    const error = chrome.runtime.lastError;
+                    if (error) {
+                        console.error(`[${manifest.name} v${version}][QoL]: Failed to load absence calculator values. ERROR: ${error.message || error}`);
+                    } else if (result[storageKey] && typeof result[storageKey] === "object" && !Array.isArray(result[storageKey])) {
+                        storedClassCounts = result[storageKey];
+                    }
+
+                    let hasPendingValues = false;
+                    rowData.forEach(data => {
+                        if (Object.prototype.hasOwnProperty.call(pendingClassCounts, data.classKey)) {
+                            data.classesInput.value = pendingClassCounts[data.classKey];
+                            const count = getValidClassCount(data.classesInput.value);
+                            if (count === null) delete storedClassCounts[data.classKey];
+                            else storedClassCounts[data.classKey] = count;
+                            hasPendingValues = true;
+                        } else {
+                            const savedCount = getValidClassCount(storedClassCounts[data.classKey]);
+                            if (savedCount !== null) data.classesInput.value = String(savedCount);
+                        }
+                        updatePercentage(data);
+                    });
+
+                    storageReady = true;
+                    if (hasPendingValues) scheduleStorageSave();
+                });
+            };
+
+            const addHeader = (text) => {
+                const cell = document.createElement("th");
+                cell.textContent = text;
+                headerRow.appendChild(cell);
+            };
+            addHeader(totalAbsencesLabel);
+            addHeader(totalClassesLabel);
+            addHeader(getMessage("absenceCalculatorStatus", "25% limit"));
+
+            Array.from(tbody.rows).forEach(row => {
+                if (row.cells.length < 6) return;
+
+                const readCount = (cell) => {
+                    const count = Number.parseInt(cell.textContent.trim(), 10);
+                    return Number.isFinite(count) ? count : 0;
+                };
+                const totalAbsences = readCount(row.cells[2]) + readCount(row.cells[4]) + readCount(row.cells[5]);
+                const absencesCell = document.createElement("td");
+                absencesCell.className = "numVal";
+                absencesCell.textContent = totalAbsences;
+
+                const classesCell = document.createElement("td");
+                const classesInput = document.createElement("input");
+                classesInput.type = "number";
+                classesInput.min = "1";
+                classesInput.step = "1";
+                classesInput.className = "form-control input-sm";
+                classesInput.placeholder = totalClassesLabel;
+                classesInput.setAttribute("aria-label", `${totalClassesLabel}: ${row.cells[1].textContent.trim()}`);
+                classesCell.appendChild(classesInput);
+
+                const statusCell = document.createElement("td");
+                statusCell.setAttribute("aria-live", "polite");
+                const percentageBox = document.createElement("span");
+                percentageBox.className = "btn btn-mobile small bold";
+                statusCell.appendChild(percentageBox);
+                row.append(absencesCell, classesCell, statusCell);
+
+                const absenceButton = row.querySelector("button.absences[id]");
+                const classKey = absenceButton
+                    ? absenceButton.id.replace(/^\d+:/, "")
+                    : `subject:${row.cells[1].textContent.trim()}`;
+                const data = { totalAbsences, classesInput, percentageBox, classKey };
+                rowData.push(data);
+
+                classesInput.addEventListener("input", () => {
+                    updatePercentage(data);
+                    if (!storageReady) {
+                        pendingClassCounts[classKey] = classesInput.value;
+                    } else {
+                        const count = getValidClassCount(classesInput.value);
+                        if (count === null) delete storedClassCounts[classKey];
+                        else storedClassCounts[classKey] = count;
+                        scheduleStorageSave();
+                    }
+                });
+                updatePercentage(data);
+            });
+
+            const footerRow = table.querySelector("tfoot tr");
+            if (footerRow) {
+                const totalAbsencesCell = document.createElement("td");
+                totalAbsencesCell.className = "big";
+                totalAbsencesCell.textContent = rowData.reduce((total, row) => total + row.totalAbsences, 0);
+                footerRow.append(totalAbsencesCell, document.createElement("td"), document.createElement("td"));
+            }
+
+            const currentPupilId = window.shkolo_pupil_id;
+            const pupilIdFromUrl = window.location.pathname.match(/\/pupil\/(\d+)(?:\/|$)/);
+            const pupilId = currentPupilId || (pupilIdFromUrl && pupilIdFromUrl[1]);
+            if (pupilId) {
+                startStorageForPupil(pupilId);
+            } else {
+                chrome.storage.local.get("pupil_id", (result) => {
+                    const error = chrome.runtime.lastError;
+                    if (error) {
+                        console.error(`[${manifest.name} v${version}][QoL]: Failed to read pupil ID for absence calculator storage. ERROR: ${error.message || error}`);
+                    }
+                    startStorageForPupil(!error && result.pupil_id);
+                });
+            }
+
+            table.dataset.absenceCalculatorInitialized = "true";
+            if (this.absenceCalculatorObserver) {
+                this.absenceCalculatorObserver.disconnect();
+                this.absenceCalculatorObserver = null;
+            }
+        } catch (error) {
+            console.error(`[${manifest.name} v${version}][QoL]: Failed to initialize Absence Calculator. ERROR: ${error}`);
+        }
     }
 }

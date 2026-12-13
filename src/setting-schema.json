@@ -350,6 +350,13 @@
         },
         {
             "type": "boolean",
+            "id": "calculator_for_absences",
+            "i18n_title": "calculatorForAbsences",
+            "i18n_description": "calculatorForAbsences_description",
+            "section": "qol_settings_options"
+        },
+        {
+            "type": "boolean",
             "id": "mon_qol_for_mon",
             "i18n_title": "monQoLForMon",
             "i18n_description": "monQoLForMon_description",
